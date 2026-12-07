@@ -50,8 +50,14 @@ function setConnected(connected) {
   badge.className = connected ? "badge badge-live" : "badge badge-muted";
 }
 function validConfig() {
-  return firebaseConfig.apiKey !== "REEMPLAZAR_API_KEY" &&
-    firebaseConfig.databaseURL.includes("firebaseio.com");
+  return (
+    firebaseConfig.apiKey !== "REEMPLAZAR_API_KEY" &&
+    firebaseConfig.apiKey &&
+    firebaseConfig.projectId &&
+    firebaseConfig.appId &&
+    firebaseConfig.databaseURL &&
+    /^https:\/\/.+/.test(firebaseConfig.databaseURL)
+  );
 }
 function safeName(name) {
   return (name || "").trim().slice(0,32);
