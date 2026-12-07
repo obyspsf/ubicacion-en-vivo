@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172b3a">
+  <title>Ubicación en vivo</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon">⌖</span><div><strong>UBICACIÓN EN VIVO</strong><small>Mapa compartido en tiempo real</small></div></div>
+    <span id="connectionBadge" class="badge badge-muted">Conectando…</span>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <section class="card">
+        <h1>Mi ubicación</h1>
+        <label for="displayName">Nombre con el que aparecerás</label>
+        <input id="displayName" maxlength="32" placeholder="Ej. Luis / Unidad 01" autocomplete="nickname">
+        <button id="shareBtn" class="primary">Compartir mi ubicación</button>
+        <button id="stopBtn" class="secondary" disabled>Dejar de compartir</button>
+        <p id="statusText" class="status" aria-live="polite">Escribe tu nombre y activa la ubicación cuando estés listo.</p>
+        <p class="hint">Tu navegador solicitará permiso para acceder al GPS. La ubicación solo se comparte después de que pulses el botón.</p>
+      </section>
+
+      <section class="card">
+        <div class="section-heading"><h2>Participantes</h2><span id="userCount" class="count">0</span></div>
+        <div id="userList" class="user-list"><p class="empty">Aún no hay participantes compartiendo.</p></div>
+      </section>
+
+      <section class="privacy-note">
+        <strong>Importante:</strong> esta versión de prueba permite que cualquier persona que tenga acceso a la página y se conecte pueda ver las ubicaciones compartidas. No compartas el enlace públicamente ni uses esta versión para información sensible.
+      </section>
+    </aside>
+
+    <section class="map-panel">
+      <div id="map" role="application" aria-label="Mapa con la ubicación de los participantes"></div>
+      <div class="map-legend"><span class="legend-dot"></span> Usuarios compartiendo ubicación</div>
+    </section>
+  </main>
+
+  <div id="userDialog" class="dialog-backdrop" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogName">
+      <button id="closeDialog" class="close" aria-label="Cerrar">×</button>
+      <div class="dialog-pin">⌖</div>
+      <h2 id="dialogName">Participante</h2>
+      <p id="dialogUpdated" class="muted"></p>
+      <button id="goButton" class="primary">Abrir ruta en Google Maps</button>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
