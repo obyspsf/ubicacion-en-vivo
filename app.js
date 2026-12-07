@@ -2,7 +2,7 @@
 const firebaseConfig = {
   apiKey: "AIzaSyDS1wGchwfhHN3KKN3Ne-of1rftESEL6gM",
   authDomain: "ubicacion-en-vivo-79abd.firebaseapp.com",
-  databaseURL: "https://ubicacion-en-vivo-79abd-default-rtdb.firebaseio.com",
+  databaseURL: "https://ubicacion-en-vivo-79abd-default-rtdb.firebaseio.com/",
   projectId: "ubicacion-en-vivo-79abd",
   storageBucket: "ubicacion-en-vivo-79abd.firebasestorage.app",
   messagingSenderId: "805844791637",
