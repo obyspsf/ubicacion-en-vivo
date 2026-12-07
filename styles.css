@@ -10,3 +10,29 @@ button{font:inherit;font-weight:650;border:0;border-radius:9px;min-height:43px;p
 .dialog-backdrop{position:fixed;inset:0;background:#0f172a80;z-index:2000;display:grid;place-items:center;padding:18px}.dialog-backdrop[hidden]{display:none}.dialog{width:min(360px,100%);background:#fff;border-radius:18px;padding:26px;text-align:center;position:relative;box-shadow:0 18px 60px #0003}.close{position:absolute;right:12px;top:10px;width:34px;min-height:34px;padding:0;background:#eef2f5;font-size:23px;color:#475569}.dialog-pin{font-size:38px;color:#087f5b}.dialog h2{font-size:20px;margin:6px 0}.muted{font-size:12px;color:#64748b;margin:0 0 20px}
 .leaflet-popup-content{font-family:inherit}.leaflet-popup-content b{font-size:13px}
 @media(max-width:800px){.layout{grid-template-columns:1fr;height:auto;min-height:0;padding:10px}.panel{overflow:visible}.map-panel{height:55vh;min-height:360px;grid-row:1}.topbar{padding:0 14px}.brand strong{font-size:12px}.brand small{font-size:11px}}
+
+/* Mejoras de controles y marcadores */
+.name-actions{display:flex;gap:8px;margin-bottom:8px}
+.name-actions button{width:auto;flex:1;margin:0}
+.user-row{display:flex;align-items:center;gap:9px;cursor:default}
+.user-actions{display:flex;flex-direction:column;gap:5px;flex:none}
+.small-action{width:auto;min-height:30px;padding:5px 8px;font-size:10px;line-height:1.1;background:#087f5b;color:#fff;border-radius:7px;white-space:nowrap}
+.small-action.secondary-action{background:#e8eef2;color:#243746}
+.my-avatar{background:#dbeafe;color:#1d4ed8}
+.map-controls{position:absolute;z-index:600;right:14px;top:14px}
+.map-controls button{width:auto;background:#fff;color:#1d4ed8;box-shadow:0 2px 12px #0002;min-height:38px;padding:8px 12px;font-size:12px}
+.map-legend{display:flex;align-items:center;gap:6px}
+.legend-dot.my-legend{background:#2563eb}
+.user-marker-wrap{background:transparent;border:0}
+.user-marker{width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 8px #0007;position:relative}
+.other-marker{background:#16a36a}
+.my-marker{width:36px;height:36px;background:#2563eb;border:3px solid #fff;display:grid;place-items:center;box-shadow:0 2px 12px #1d4ed880}
+.my-marker span{font-size:9px;font-weight:800;color:white;letter-spacing:.02em}
+.dialog .secondary{margin:0 0 8px}
+@media(max-width:800px){
+  .user-row{gap:7px;padding:8px}
+  .user-actions{gap:4px}
+  .small-action{font-size:9px;padding:5px 6px}
+  .map-controls{right:10px;top:10px}
+  .map-legend{left:10px;bottom:10px}
+}
