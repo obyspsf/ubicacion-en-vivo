@@ -1,10 +1,11 @@
 // 1) Pega aquí la configuración de tu proyecto Firebase (ver README.md).
 const firebaseConfig = {
-  apiKey: "REEMPLAZAR_API_KEY",
-  authDomain: "REEMPLAZAR_PROYECTO.firebaseapp.com",
-  databaseURL: "https://REEMPLAZAR_PROYECTO-default-rtdb.firebaseio.com",
-  projectId: "REEMPLAZAR_PROYECTO",
-  appId: "REEMPLAZAR_APP_ID"
+  apiKey: "AIzaSyDS1wGchwfhHN3KKN3Ne-of1rftESEL6gM",
+  authDomain: "ubicacion-en-vivo-79abd.firebaseapp.com",
+  projectId: "ubicacion-en-vivo-79abd",
+  storageBucket: "ubicacion-en-vivo-79abd.firebasestorage.app",
+  messagingSenderId: "805844791637",
+  appId: "1:805844791637:web:fb4b9ccbac3b298c5d7fdc"
 };
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
