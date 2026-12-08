@@ -1,0 +1,9 @@
+{
+  "appId": "com.obyspsf.ubicacion",
+  "appName": "Ubicación en Vivo",
+  "webDir": "www",
+  "server": {
+    "url": "https://obyspsf.github.io/ubicacion-en-vivo/",
+    "cleartext": true
+  }
+}
