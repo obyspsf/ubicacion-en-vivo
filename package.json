@@ -1,0 +1,11 @@
+{
+  "name": "ubicacion-en-vivo",
+  "version": "1.0.0",
+  "description": "Geolocalizador en tiempo real con soporte en segundo plano",
+  "dependencies": {
+    "@capacitor-community/background-geolocation": "^1.2.26",
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}
