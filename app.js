@@ -244,8 +244,10 @@ async function beginSharing({automatic=false}={}) {
   nameInput.disabled = true; shareBtn.disabled = true;
   setStatus(automatic ? "Reanudando tu ubicación…" : "Solicitando permiso de ubicación…");
   const myRef = ref(db, `locations/${myUid}`);
-  try { await onDisconnect(myRef).remove(); }
-  catch (err) { console.error(err); }
+  // No usamos onDisconnect().remove() en la APK para evitar que microcortes de red borren el marcador
+  if (!isNativeApp()) {
+    try { await onDisconnect(myRef).remove(); } catch (err) { console.error(err); }
+  }
 
   const BgGeo = getBgGeo();
 
@@ -258,7 +260,7 @@ async function beginSharing({automatic=false}={}) {
           backgroundTitle: `Compartiendo ubicación (${displayName})`,
           requestPermissions: true,
           stale: false,
-          distanceFilter: 5 // Actualiza cada 5 metros de movimiento
+          distanceFilter: 0 // Actualiza cada 5 metros de movimiento
         },
         (location, error) => {
           if (error) {
