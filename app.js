@@ -28,18 +28,20 @@ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 }).addTo(map);
 
-// Los usuarios se agrupan para evitar que marcadores cercanos queden ocultos.
-// Al tocar un grupo, Leaflet los separa visualmente sin alterar sus coordenadas.
 const otherCluster = L.markerClusterGroup({
   showCoverageOnHover: false, spiderfyOnMaxZoom: true, zoomToBoundsOnClick: true,
   maxClusterRadius: 38, disableClusteringAtZoom: 17
 }).addTo(map);
 
-let db, auth, myUid = null, watchId = null, sharing = false;
+let db, auth, myUid = null, watchId = null, nativeWatcherId = null, sharing = false;
 let latestUsers = {}, selectedDestination = null, myPosition = null;
 let followMyLocation = true, firstFix = true, programmaticMapChange = false;
 const markers = new Map();
 let myMarker = null, myAccuracyCircle = null;
+
+// Detecta si se está ejecutando dentro de la APK nativa de Android
+const isNativeApp = () => Boolean(window.Capacitor && window.Capacitor.isNativePlatform());
+const getBgGeo = () => window.Capacitor?.Plugins?.BackgroundGeolocation;
 
 const otherIcon = L.divIcon({
   className: "user-marker-wrap",
@@ -156,7 +158,6 @@ function renderUsers(users) {
   }
 }
 
-// Si el usuario mueve o hace zoom manualmente, dejamos de recentrar automáticamente.
 map.on("dragstart", () => { followMyLocation = false; });
 map.on("zoomstart", () => { if (!programmaticMapChange) followMyLocation = false; });
 $("recenterBtn").addEventListener("click", () => {
@@ -205,13 +206,39 @@ nameInput.addEventListener("keydown", e => {
   if (e.key === "Enter" && !$("saveNameBtn").hidden) $("saveNameBtn").click();
 });
 
+// Función unificada para publicar coordenadas en Firebase
+async function publishLocation(myRef, displayName, latitude, longitude, accuracy) {
+  const acc = Math.round(accuracy || 10);
+  myPosition = { lat: latitude, lng: longitude, accuracy: acc };
+  try {
+    await set(myRef, {
+      name: displayName,
+      lat: latitude,
+      lng: longitude,
+      accuracy: acc,
+      updatedAt: Date.now(),
+      serverUpdatedAt: serverTimestamp()
+    });
+    sharing = true;
+    localStorage.setItem(AUTO_KEY, "true");
+    stopBtn.disabled = false;
+    const modeLabel = isNativeApp() ? " (Segundo plano activo)" : "";
+    setStatus(`Compartiendo ubicación${modeLabel}. Precisión: ${acc} m.`);
+    if (firstFix || followMyLocation) {
+      setMapView(latitude, longitude, Math.max(map.getZoom(), 15), !firstFix);
+      firstFix = false;
+    }
+  } catch (err) {
+    console.error(err);
+    setStatus("No se pudo publicar la ubicación. Revisa la conexión.", true);
+  }
+}
+
 async function beginSharing({automatic=false}={}) {
   const displayName = safeName(nameInput.value || localStorage.getItem(NAME_KEY));
   if (!displayName) { setStatus("Escribe tu nombre para comenzar.", true); nameInput.disabled=false; return; }
-  if (!navigator.geolocation) { setStatus("Este navegador no permite geolocalización.", true); return; }
   if (!myUid || !db) { setStatus("Primero conecta Firebase.", true); return; }
-  if (!window.isSecureContext) { setStatus("El GPS requiere HTTPS.", true); return; }
-  if (watchId !== null) return;
+  if (watchId !== null || nativeWatcherId !== null) return;
 
   updateMyName(displayName);
   nameInput.disabled = true; shareBtn.disabled = true;
@@ -219,38 +246,77 @@ async function beginSharing({automatic=false}={}) {
   const myRef = ref(db, `locations/${myUid}`);
   try { await onDisconnect(myRef).remove(); }
   catch (err) { console.error(err); }
-  watchId = navigator.geolocation.watchPosition(async position => {
-    const {latitude,longitude,accuracy} = position.coords;
-    myPosition = {lat:latitude,lng:longitude,accuracy:Math.round(accuracy)};
+
+  const BgGeo = getBgGeo();
+
+  // MODO 1: App nativa Android (funciona con pantalla apagada y minimizada)
+  if (isNativeApp() && BgGeo) {
     try {
-      await set(myRef, {
-        name:displayName, lat:latitude, lng:longitude,
-        accuracy:Math.round(accuracy), updatedAt:Date.now(), serverUpdatedAt:serverTimestamp()
-      });
-      sharing = true; localStorage.setItem(AUTO_KEY,"true");
-      stopBtn.disabled = false;
-      setStatus(`Compartiendo ubicación. Precisión aproximada: ${Math.round(accuracy)} m.`);
-      if (firstFix || followMyLocation) {
-        setMapView(latitude,longitude,Math.max(map.getZoom(),15),!firstFix);
-        firstFix = false;
-      }
+      nativeWatcherId = await BgGeo.addWatcher(
+        {
+          backgroundMessage: "Toca para abrir el mapa en vivo.",
+          backgroundTitle: `Compartiendo ubicación (${displayName})`,
+          requestPermissions: true,
+          stale: false,
+          distanceFilter: 5 // Actualiza cada 5 metros de movimiento
+        },
+        (location, error) => {
+          if (error) {
+            if (error.code === "NOT_AUTHORIZED") {
+              setStatus("Activa el permiso de ubicación 'Permitir todo el tiempo' en Ajustes.", true);
+              BgGeo.openSettings();
+            } else {
+              setStatus("Error GPS en segundo plano: " + error.message, true);
+            }
+            return;
+          }
+          if (location) {
+            publishLocation(myRef, displayName, location.latitude, location.longitude, location.accuracy);
+          }
+        }
+      );
     } catch (err) {
-      console.error(err); setStatus("No se pudo publicar la ubicación. Revisa la conexión.", true);
+      console.error(err);
+      setStatus("No se pudo iniciar el servicio en segundo plano.", true);
+      stopSharing(false);
     }
-  }, error => {
-    const messages = {
-      1:"Permiso de ubicación denegado. Autorízalo en los ajustes del navegador.",
-      2:"No fue posible determinar tu ubicación.",
-      3:"Se agotó el tiempo para obtener la ubicación."
-    };
-    setStatus(messages[error.code] || "Ocurrió un error al obtener la ubicación.", true);
-    localStorage.setItem(AUTO_KEY,"false");
-    stopSharing(false);
-  }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
+    return;
+  }
+
+  // MODO 2: Navegador web estándar
+  if (!navigator.geolocation) { setStatus("Este navegador no permite geolocalización.", true); return; }
+  if (!window.isSecureContext) { setStatus("El GPS requiere HTTPS.", true); return; }
+
+  watchId = navigator.geolocation.watchPosition(
+    position => {
+      const {latitude, longitude, accuracy} = position.coords;
+      publishLocation(myRef, displayName, latitude, longitude, accuracy);
+    },
+    error => {
+      const messages = {
+        1:"Permiso de ubicación denegado. Autorízalo en los ajustes del navegador.",
+        2:"No fue posible determinar tu ubicación.",
+        3:"Se agotó el tiempo para obtener la ubicación."
+      };
+      setStatus(messages[error.code] || "Ocurrió un error al obtener la ubicación.", true);
+      localStorage.setItem(AUTO_KEY,"false");
+      stopSharing(false);
+    },
+    {enableHighAccuracy:true, maximumAge:5000, timeout:20000}
+  );
 }
+
 async function stopSharing(removeRemote=true) {
-  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-  watchId = null; sharing = false;
+  if (watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+  }
+  const BgGeo = getBgGeo();
+  if (nativeWatcherId !== null && BgGeo) {
+    try { await BgGeo.removeWatcher({ id: nativeWatcherId }); } catch (e) { console.error(e); }
+    nativeWatcherId = null;
+  }
+  sharing = false;
   localStorage.setItem(AUTO_KEY,"false");
   if (removeRemote && myUid && db) {
     try { await remove(ref(db, `locations/${myUid}`)); } catch (err) { console.error(err); }
@@ -258,6 +324,7 @@ async function stopSharing(removeRemote=true) {
   nameInput.disabled = false; shareBtn.disabled = false; stopBtn.disabled = true;
   setStatus("Dejaste de compartir tu ubicación.");
 }
+
 shareBtn.addEventListener("click", () => beginSharing());
 stopBtn.addEventListener("click", () => stopSharing(true));
 
@@ -275,7 +342,6 @@ async function start() {
     if (savedName) { nameInput.value=savedName; nameInput.disabled=true; }
     setStatus(savedName ? "Conectado. Tu nombre está guardado." : "Conectado. Escribe tu nombre para comenzar.");
     if (localStorage.getItem(AUTO_KEY) === "true" && savedName) {
-      // El navegador conserva el permiso del sitio; si sigue autorizado, se reanuda sin preguntar.
       beginSharing({automatic:true});
     }
   } catch (err) {
@@ -283,7 +349,12 @@ async function start() {
     setStatus("No se pudo conectar con Firebase. Revisa la configuración y la autenticación anónima.", true);
   }
 }
+
+// Solo detiene el rastreo al salir si estamos en navegador web (en la APK debe seguir vivo)
 window.addEventListener("pagehide", () => {
-  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  if (!isNativeApp() && watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+  }
 });
+
 start();
