@@ -24,11 +24,20 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Preparar Android y Widget
+      - name: Preparar Android, Icono y Widget
         run: |
-          mkdir -p www
+          mkdir -p www assets
+          if [ -f "icon.png" ]; then
+            cp icon.png assets/icon.png
+          else
+            echo "No se encontró icon.png, se usará el icono por defecto"
+          fi
           npm install
+          npm install @capacitor/assets
           npx cap add android
+          if [ -f "assets/icon.png" ]; then
+            npx capacitor-assets generate --android
+          fi
           python3 setup-widget.py
           npx cap sync android
 
