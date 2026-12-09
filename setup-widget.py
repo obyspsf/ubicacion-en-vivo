@@ -11,7 +11,7 @@ os.makedirs(RES_LAYOUT, exist_ok=True)
 os.makedirs(RES_XML, exist_ok=True)
 os.makedirs(RES_DRAWABLE, exist_ok=True)
 
-with open(f"{RES_DRAWABLE}/widget_bg.xml", "w") as f:
+with open(f"{RES_DRAWABLE}/widget_bg.xml", "w", encoding="utf-8") as f:
     f.write("""<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="#172b3a" />
@@ -20,7 +20,7 @@ with open(f"{RES_DRAWABLE}/widget_bg.xml", "w") as f:
 </shape>
 """)
 
-with open(f"{RES_DRAWABLE}/widget_card_bg.xml", "w") as f:
+with open(f"{RES_DRAWABLE}/widget_card_bg.xml", "w", encoding="utf-8") as f:
     f.write("""<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="#20384a" />
@@ -28,7 +28,7 @@ with open(f"{RES_DRAWABLE}/widget_card_bg.xml", "w") as f:
 </shape>
 """)
 
-with open(f"{RES_DRAWABLE}/btn_green.xml", "w") as f:
+with open(f"{RES_DRAWABLE}/btn_green.xml", "w", encoding="utf-8") as f:
     f.write("""<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="#087f5b" />
@@ -36,7 +36,7 @@ with open(f"{RES_DRAWABLE}/btn_green.xml", "w") as f:
 </shape>
 """)
 
-with open(f"{RES_DRAWABLE}/btn_red.xml", "w") as f:
+with open(f"{RES_DRAWABLE}/btn_red.xml", "w", encoding="utf-8") as f:
     f.write("""<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="#7f1d1d" />
@@ -44,7 +44,7 @@ with open(f"{RES_DRAWABLE}/btn_red.xml", "w") as f:
 </shape>
 """)
 
-with open(f"{RES_LAYOUT}/location_widget.xml", "w") as f:
+with open(f"{RES_LAYOUT}/location_widget.xml", "w", encoding="utf-8") as f:
     f.write("""<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -63,12 +63,12 @@ with open(f"{RES_LAYOUT}/location_widget.xml", "w") as f:
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            :orientation="vertical">
+            android:orientation="vertical">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="UBICACIÓN EN VIVO"
+                android:text="UBICACION EN VIVO"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -91,7 +91,7 @@ with open(f"{RES_LAYOUT}/location_widget.xml", "w") as f:
             android:paddingTop="4dp"
             android:paddingRight="10dp"
             android:paddingBottom="4dp"
-            android:text="● Inactivo"
+            android:text="Inactivo"
             android:textColor="#cbd5e1"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -109,7 +109,7 @@ with open(f"{RES_LAYOUT}/location_widget.xml", "w") as f:
             android:id="@+id/widget_user_count"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="0 en línea"
+            android:text="0 en linea"
             android:textColor="#6ee7b7"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -159,7 +159,7 @@ with open(f"{RES_LAYOUT}/location_widget.xml", "w") as f:
 </LinearLayout>
 """)
 
-with open(f"{RES_XML}/location_widget_info.xml", "w") as f:
+with open(f"{RES_XML}/location_widget_info.xml", "w", encoding="utf-8") as f:
     f.write("""<?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="250dp"
@@ -172,7 +172,7 @@ with open(f"{RES_XML}/location_widget_info.xml", "w") as f:
     android:widgetCategory="home_screen" />
 """)
 
-with open(f"{PKG_PATH}/LocationWidgetProvider.java", "w") as f:
+with open(f"{PKG_PATH}/LocationWidgetProvider.java", "w", encoding="utf-8") as f:
     f.write("""package com.obyspsf.ubicacion;
 
 import android.app.PendingIntent;
@@ -200,24 +200,24 @@ public class LocationWidgetProvider extends AppWidgetProvider {
         SharedPreferences prefs = context.getSharedPreferences("WidgetPrefs", Context.MODE_PRIVATE);
         boolean isSharing = prefs.getBoolean("isSharing", false);
         int count = prefs.getInt("count", 0);
-        String names = prefs.getString("names", "Sin datos aún");
+        String names = prefs.getString("names", "Sin datos aun");
         String updatedAt = prefs.getString("updatedAt", "--:--");
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.location_widget);
 
         if (isSharing) {
-            views.setTextViewText(R.id.widget_status_badge, "● Compartiendo activo");
+            views.setTextViewText(R.id.widget_status_badge, "Activo");
             views.setTextColor(R.id.widget_status_badge, Color.parseColor("#6ee7b7"));
             views.setTextViewText(R.id.widget_btn_toggle, "DETENER GPS");
             views.setInt(R.id.widget_btn_toggle, "setBackgroundResource", R.drawable.btn_red);
         } else {
-            views.setTextViewText(R.id.widget_status_badge, "● Detenido");
+            views.setTextViewText(R.id.widget_status_badge, "Detenido");
             views.setTextColor(R.id.widget_status_badge, Color.parseColor("#cbd5e1"));
             views.setTextViewText(R.id.widget_btn_toggle, "ACTIVAR GPS");
             views.setInt(R.id.widget_btn_toggle, "setBackgroundResource", R.drawable.btn_green);
         }
 
-        views.setTextViewText(R.id.widget_user_count, count + " en línea");
+        views.setTextViewText(R.id.widget_user_count, count + " en linea");
         views.setTextViewText(R.id.widget_user_names, names);
         views.setTextViewText(R.id.widget_updated, "Actualizado: " + updatedAt);
 
@@ -250,7 +250,7 @@ public class LocationWidgetProvider extends AppWidgetProvider {
 """)
 
 main_act = f"{PKG_PATH}/MainActivity.java"
-with open(main_act, "w") as f:
+with open(main_act, "w", encoding="utf-8") as f:
     f.write("""package com.obyspsf.ubicacion;
 
 import android.content.Context;
@@ -303,7 +303,7 @@ public class MainActivity extends BridgeActivity {
 }
 """)
 
-with open(MANIFEST, "r") as f:
+with open(MANIFEST, "r", encoding="utf-8") as f:
     manifest_content = f.read()
 
 perms_xml = """
@@ -340,7 +340,7 @@ if "ACCESS_BACKGROUND_LOCATION" not in manifest_content:
 if "LocationWidgetProvider" not in manifest_content:
     manifest_content = manifest_content.replace("</application>", service_and_receiver_xml + "\n    </application>", 1)
 
-with open(MANIFEST, "w") as f:
+with open(MANIFEST, "w", encoding="utf-8") as f:
     f.write(manifest_content)
 
 print("Permisos y Widget Android configurados correctamente.")
