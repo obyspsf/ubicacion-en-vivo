@@ -63,7 +63,7 @@ with open(f"{RES_LAYOUT}/location_widget.xml", "w") as f:
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
+            :orientation="vertical">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -229,6 +229,7 @@ public class LocationWidgetProvider extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.widget_btn_map, mapPending);
 
         Intent toggleIntent = new Intent(context, MainActivity.class);
+        toggleIntent.setAction(Intent.ACTION_VIEW);
         toggleIntent.setData(Uri.parse("https://obyspsf.github.io/ubicacion-en-vivo/?widgetAction=toggle"));
         toggleIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent togglePending = PendingIntent.getActivity(
@@ -253,17 +254,30 @@ with open(main_act, "w") as f:
     f.write("""package com.obyspsf.ubicacion;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Bundle;
+import android.net.Uri;
 import android.webkit.JavascriptInterface;
 import com.getcapacitor.BridgeActivity;
 import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        this.bridge.getWebView().addJavascriptInterface(new WidgetBridge(this), "AndroidWidgetBridge");
+    public void onStart() {
+        super.onStart();
+        if (this.bridge != null && this.bridge.getWebView() != null) {
+            this.bridge.getWebView().addJavascriptInterface(new WidgetBridge(this), "AndroidWidgetBridge");
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        Uri data = intent != null ? intent.getData() : null;
+        if (data != null && this.bridge != null && this.bridge.getWebView() != null) {
+            this.bridge.getWebView().loadUrl(data.toString());
+        }
     }
 
     public static class WidgetBridge {
@@ -292,7 +306,22 @@ public class MainActivity extends BridgeActivity {
 with open(MANIFEST, "r") as f:
     manifest_content = f.read()
 
-receiver_xml = """
+perms_xml = """
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+"""
+
+service_and_receiver_xml = """
+        <service
+            android:name="com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService"
+            android:enabled="true"
+            android:exported="true"
+            android:foregroundServiceType="location" />
+
         <receiver
             android:name=".LocationWidgetProvider"
             android:exported="true">
@@ -305,9 +334,13 @@ receiver_xml = """
         </receiver>
 """
 
-if "LocationWidgetProvider" not in manifest_content:
-    manifest_content = manifest_content.replace("</application>", receiver_xml + "\n    </application>", 1)
-    with open(MANIFEST, "w") as f:
-        f.write(manifest_content)
+if "ACCESS_BACKGROUND_LOCATION" not in manifest_content:
+    manifest_content = manifest_content.replace("<application", perms_xml + "\n    <application", 1)
 
-print("Widget Android configurado correctamente.")
+if "LocationWidgetProvider" not in manifest_content:
+    manifest_content = manifest_content.replace("</application>", service_and_receiver_xml + "\n    </application>", 1)
+
+with open(MANIFEST, "w") as f:
+    f.write(manifest_content)
+
+print("Permisos y Widget Android configurados correctamente.")
