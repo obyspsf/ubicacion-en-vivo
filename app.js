@@ -58,6 +58,26 @@ function setStatus(message, isError=false) {
   statusText.textContent = message;
   statusText.style.color = isError ? "#b42318" : "#087f5b";
 }
+
+// Sincroniza el estado de la app con el Widget de Android
+function syncAndroidWidget() {
+  if (!isNativeApp()) return;
+  const activeUsers = Object.entries(latestUsers || {})
+    .filter(([, u]) => u && Number.isFinite(u.lat) && Number.isFinite(u.lng))
+    .map(([uid, u]) => (u.name || "Usuario") + (uid === myUid ? " (tú)" : ""));
+
+  const payload = JSON.stringify({
+    isSharing: sharing,
+    count: activeUsers.length,
+    names: activeUsers.slice(0, 4).join(", ") || "Nadie en línea",
+    updatedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+  });
+
+  if (window.AndroidWidgetBridge && typeof window.AndroidWidgetBridge.updateWidget === "function") {
+    window.AndroidWidgetBridge.updateWidget(payload);
+  }
+}
+
 function setConnected(connected) {
   badge.textContent = connected ? "Conectado" : "Sin conexión";
   badge.className = connected ? "badge badge-live" : "badge badge-muted";
@@ -156,6 +176,7 @@ function renderUsers(users) {
     map.removeLayer(myMarker); myMarker = null;
     if (myAccuracyCircle) { map.removeLayer(myAccuracyCircle); myAccuracyCircle = null; }
   }
+  syncAndroidWidget();
 }
 
 map.on("dragstart", () => { followMyLocation = false; });
@@ -220,6 +241,7 @@ async function publishLocation(myRef, displayName, latitude, longitude, accuracy
       serverUpdatedAt: serverTimestamp()
     });
     sharing = true;
+    syncAndroidWidget();
     localStorage.setItem(AUTO_KEY, "true");
     stopBtn.disabled = false;
     const modeLabel = isNativeApp() ? " (Segundo plano activo)" : "";
@@ -244,6 +266,7 @@ async function beginSharing({automatic=false}={}) {
   nameInput.disabled = true; shareBtn.disabled = true;
   setStatus(automatic ? "Reanudando tu ubicación…" : "Solicitando permiso de ubicación…");
   const myRef = ref(db, `locations/${myUid}`);
+
   // No usamos onDisconnect().remove() en la APK para evitar que microcortes de red borren el marcador
   if (!isNativeApp()) {
     try { await onDisconnect(myRef).remove(); } catch (err) { console.error(err); }
@@ -260,7 +283,7 @@ async function beginSharing({automatic=false}={}) {
           backgroundTitle: `Compartiendo ubicación (${displayName})`,
           requestPermissions: true,
           stale: false,
-          distanceFilter: 0 // Actualiza cada 5 metros de movimiento
+          distanceFilter: 0
         },
         (location, error) => {
           if (error) {
@@ -319,6 +342,7 @@ async function stopSharing(removeRemote=true) {
     nativeWatcherId = null;
   }
   sharing = false;
+  syncAndroidWidget();
   localStorage.setItem(AUTO_KEY,"false");
   if (removeRemote && myUid && db) {
     try { await remove(ref(db, `locations/${myUid}`)); } catch (err) { console.error(err); }
@@ -343,6 +367,19 @@ async function start() {
     const savedName = safeName(localStorage.getItem(NAME_KEY));
     if (savedName) { nameInput.value=savedName; nameInput.disabled=true; }
     setStatus(savedName ? "Conectado. Tu nombre está guardado." : "Conectado. Escribe tu nombre para comenzar.");
+
+    // Detecta si la app se abrió desde el botón Activar/Detener del Widget
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("widgetAction") === "toggle") {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      if (localStorage.getItem(AUTO_KEY) === "true") {
+        stopSharing(true);
+      } else if (savedName) {
+        beginSharing({ automatic: true });
+      }
+      return;
+    }
+
     if (localStorage.getItem(AUTO_KEY) === "true" && savedName) {
       beginSharing({automatic:true});
     }
