@@ -63,7 +63,7 @@ with open(f"{RES_LAYOUT}/location_widget.xml", "w") as f:
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
+            :orientation="vertical">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -306,7 +306,22 @@ public class MainActivity extends BridgeActivity {
 with open(MANIFEST, "r") as f:
     manifest_content = f.read()
 
-receiver_xml = """
+perms_xml = """
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+"""
+
+service_and_receiver_xml = """
+        <service
+            android:name="com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService"
+            android:enabled="true"
+            android:exported="true"
+            android:foregroundServiceType="location" />
+
         <receiver
             android:name=".LocationWidgetProvider"
             android:exported="true">
@@ -319,9 +334,13 @@ receiver_xml = """
         </receiver>
 """
 
-if "LocationWidgetProvider" not in manifest_content:
-    manifest_content = manifest_content.replace("</application>", receiver_xml + "\n    </application>", 1)
-    with open(MANIFEST, "w") as f:
-        f.write(manifest_content)
+if "ACCESS_BACKGROUND_LOCATION" not in manifest_content:
+    manifest_content = manifest_content.replace("<application", perms_xml + "\n    <application", 1)
 
-print("Widget Android configurado correctamente.")
+if "LocationWidgetProvider" not in manifest_content:
+    manifest_content = manifest_content.replace("</application>", service_and_receiver_xml + "\n    </application>", 1)
+
+with open(MANIFEST, "w") as f:
+    f.write(manifest_content)
+
+print("Permisos y Widget Android configurados correctamente.")
